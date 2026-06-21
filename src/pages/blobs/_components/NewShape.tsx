@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import ShapePreview from './ShapePreview.tsx';
 import { generateBlob, uploadDisabled } from '../../../utils';
+import { postJson } from '../../../lib/api-client';
 import type { BlobProps } from '../../../types.ts';
 
 interface Props {
@@ -19,12 +20,7 @@ export default function NewShape(props: Props) {
     };
 
     const uploadBlob = async () => {
-        const response = await fetch('/api/blobs', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(blobData.parameters)
-        });
-        const data = await response.json();
+        const data = await postJson<{ message?: string }>('/api/blobs', blobData.parameters);
         if (data.message) {
             console.log(data.message);
         }
