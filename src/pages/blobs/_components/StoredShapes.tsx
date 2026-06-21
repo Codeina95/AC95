@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import ShapePreview from './ShapePreview.tsx';
 import { generateBlob } from '../../../utils';
+import { fetchJson } from '../../../lib/api-client';
 import type { BlobProps } from '../../../types.ts';
 
 interface Props {
@@ -15,11 +16,7 @@ export default function StoredShapes(props: Props) {
 
     const getBlobKeyList = async () => {
         console.log('Fetching keys...');
-        const response = await fetch('/api/blobs', {
-            method: 'GET',
-            headers: { 'Content-Type': 'application/json' }
-        });
-        const data = await response.json();
+        const data = await fetchJson<{ keys?: string[] }>('/api/blobs');
         if (data.keys) {
             setKeys(data.keys);
         }
@@ -28,10 +25,7 @@ export default function StoredShapes(props: Props) {
     const getBlobByKey = async (key: string) => {
         setSelectedKey(key);
         const params = new URLSearchParams({ key });
-        const response = await fetch(`/api/blob/?${params}`, {
-            method: 'GET'
-        });
-        const data = await response.json();
+        const data = await fetchJson<{ blob?: any }>(`/api/blob/?${params}`);
         if (data.blob) {
             setPreviewData(generateBlob(data.blob));
         }
