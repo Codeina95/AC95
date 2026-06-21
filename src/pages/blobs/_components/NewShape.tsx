@@ -12,24 +12,36 @@ export default function NewShape(props: Props) {
     const { setLastMutationTime } = props;
     const [blobData, setBlobData] = useState<BlobProps>();
     const [wasUploaded, setWasUploaded] = useState<boolean>(false);
+    const [uploadError, setUploadError] = useState<string>(null);
 
     const randomizeBlob = () => {
         setBlobData(generateBlob());
         setWasUploaded(false);
+        setUploadError(null);
     };
 
     const uploadBlob = async () => {
-        const response = await fetch('/api/blobs', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(blobData.parameters)
-        });
-        const data = await response.json();
-        if (data.message) {
-            console.log(data.message);
+        setUploadError(null);
+        try {
+            const response = await fetch('/api/blobs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(blobData.parameters)
+            });
+            if (!response.ok) {
+                const data = await response.json().catch(() => ({}));
+                throw new Error(data.error || `Upload failed with status ${response.status}`);
+            }
+            const data = await response.json();
+            if (data.message) {
+                console.log(data.message);
+            }
+            setWasUploaded(true);
+            setLastMutationTime(Date.now());
+        } catch (err) {
+            console.error('Failed to upload shape:', err);
+            setUploadError(err instanceof Error ? err.message : 'Failed to upload shape. Please try again.');
         }
-        setWasUploaded(true);
-        setLastMutationTime(Date.now());
     };
 
     useEffect(() => {
@@ -47,6 +59,7 @@ export default function NewShape(props: Props) {
                 </div>
                 <div className="p-4 aspect-square text-primary">{blobData && <ShapePreview {...blobData} />}</div>
             </div>
+            {uploadError && <p className="text-red-600 text-center mb-4">{uploadError}</p>}
             <div className="flex flex-wrap justify-center gap-4">
                 <button className="btn btn-primary" onClick={randomizeBlob}>
                     Randomize

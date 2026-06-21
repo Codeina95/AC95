@@ -12,28 +12,53 @@ export default function StoredShapes(props: Props) {
     const [keys, setKeys] = useState<string[]>([]);
     const [selectedKey, setSelectedKey] = useState<string>(null);
     const [previewData, setPreviewData] = useState<BlobProps>(null);
+    const [error, setError] = useState<string>(null);
 
     const getBlobKeyList = async () => {
         console.log('Fetching keys...');
-        const response = await fetch('/api/blobs', {
-            method: 'GET',
-            headers: { 'Content-Type': 'application/json' }
-        });
-        const data = await response.json();
-        if (data.keys) {
-            setKeys(data.keys);
+        setError(null);
+        try {
+            const response = await fetch('/api/blobs', {
+                method: 'GET',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            if (!response.ok) {
+                const data = await response.json().catch(() => ({}));
+                throw new Error(data.error || `Request failed with status ${response.status}`);
+            }
+            const data = await response.json();
+            if (data.keys) {
+                setKeys(data.keys);
+            }
+        } catch (err) {
+            console.error('Failed to fetch blob keys:', err);
+            setError('Failed to load shapes. Please try again.');
         }
     };
 
     const getBlobByKey = async (key: string) => {
         setSelectedKey(key);
-        const params = new URLSearchParams({ key });
-        const response = await fetch(`/api/blob/?${params}`, {
-            method: 'GET'
-        });
-        const data = await response.json();
-        if (data.blob) {
-            setPreviewData(generateBlob(data.blob));
+        setError(null);
+        try {
+            const params = new URLSearchParams({ key });
+            const response = await fetch(`/api/blob/?${params}`, {
+                method: 'GET'
+            });
+            if (!response.ok) {
+                const data = await response.json().catch(() => ({}));
+                throw new Error(data.error || `Request failed with status ${response.status}`);
+            }
+            const data = await response.json();
+            if (data.blob) {
+                setPreviewData(generateBlob(data.blob));
+            } else {
+                setError(`Shape "${key}" not found.`);
+                setPreviewData(null);
+            }
+        } catch (err) {
+            console.error(`Failed to fetch blob for key "${key}":`, err);
+            setError(`Failed to load shape "${key}". Please try again.`);
+            setPreviewData(null);
         }
     };
 
@@ -46,6 +71,7 @@ export default function StoredShapes(props: Props) {
             <h2 className="mb-4 text-xl text-center sm:text-xl">Objects in Blob Store</h2>
             <div className="w-full bg-white rounded-lg">
                 <div className="min-h-14 p-4 text-center">
+                    {error && <p className="text-red-600 mb-2">{error}</p>}
                     {keys?.length ? (
                         <div className="space-y-1">
                             {keys.map((keyName) => (
@@ -64,7 +90,7 @@ export default function StoredShapes(props: Props) {
                             ))}
                         </div>
                     ) : (
-                        <span className="text-neutral-900">Please upload some shapes!</span>
+                        !error && <span className="text-neutral-900">Please upload some shapes!</span>
                     )}
                 </div>
                 {previewData && (
